@@ -262,6 +262,7 @@ Run the complete XCTest suite with `swift test`. Coverage includes:
 - Commits ahead of origin/main (2):
   - chore: bump version to 0.5.1 (build 5)
   - fix: draw the beacon icon's tower white on a dark menu bar
+- _(merged as PR #21; no worktree, built on the primary checkout; branch `fix/dark-menu-bar-icon` deleted 2026-11-17; code is on main)_
 
 ### 2026-11-08 01:23 — feat/serve-routes (full)
 <!-- deploy:bfed8cc-1794066829-ViSIMm -->
