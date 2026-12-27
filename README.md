@@ -2,7 +2,7 @@
 
 A native macOS menu bar app for managing local dev ports. See what's running, which project owns it, and kill it in two clicks.
 
-The current version is whatever the [`VERSION`](VERSION) file says on the branch you have checked out — that file is the single source of truth for the bundle version and the release tag.
+The [`VERSION`](VERSION) file on your current branch sets both the app bundle version and the release tag.
 
 ## Why
 
