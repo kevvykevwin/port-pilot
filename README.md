@@ -113,7 +113,7 @@ a desktop notification.
 ## Development
 
 ```bash
-# Build and run CLI
+# Build and launch the menu bar app
 swift run PortPilot
 
 # Run tests
