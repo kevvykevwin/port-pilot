@@ -146,3 +146,4 @@ PortPilot (app)
 ## License
 
 [MIT](LICENSE)
+<!-- canary 3: Antigravity (GB) setup test -->
