@@ -5,6 +5,7 @@ SANDBOX="$(mktemp -d)"
 trap 'rm -rf "$SANDBOX"' EXIT
 mkdir -p "$SANDBOX/project/scripts" "$SANDBOX/project/Assets" "$SANDBOX/project/.build/release" "$SANDBOX/bin"
 cp "$PROJECT/scripts/build-app.sh" "$SANDBOX/project/scripts/"
+cp "$PROJECT/scripts/read-version.sh" "$SANDBOX/project/scripts/"
 cp "$PROJECT/scripts/managed-helper.py" "$SANDBOX/project/scripts/"
 cp "$PROJECT/VERSION" "$SANDBOX/project/"
 printf '<svg/>\n' > "$SANDBOX/project/Assets/icon.svg"

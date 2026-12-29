@@ -352,10 +352,13 @@ fi
 LOCAL_SHA="$(git rev-parse HEAD)"
 REMOTE_SHA="$(git rev-parse "origin/$BRANCH")"
 
+# Parsed, not sourced: three scripts read this file, and a stray `exit` or
+# `set -x` in a sourced file would break all of them.
+# shellcheck source=read-version.sh
+. "$(cd "$(dirname "$0")" && pwd)/read-version.sh"
+
 source_version() {
-    # Parsed, not sourced: three scripts read this file, and a stray `exit` or
-    # `set -x` in a sourced file would break all of them.
-    sed -n 's/^[[:space:]]*VERSION=//p' "$PROJECT_DIR/VERSION" 2>/dev/null | head -1 | tr -d '"'"'"' \t\r' || true
+    read_version_field "$PROJECT_DIR/VERSION" VERSION || true
 }
 
 installed_version() {
@@ -436,7 +439,7 @@ fi
 # only be fixed by uninstalling the helper, since `upgrade` cannot replace an
 # absent app.
 if [ "$HELPER_ACTIVE" = true ]; then
-    TARGET_VERSION="$(git show "$TARGET_SHA:VERSION" 2>/dev/null | sed -n 's/^[[:space:]]*VERSION=//p' | head -1 | tr -d '"'"'"' \t\r' || true)"
+    TARGET_VERSION="$(git show "$TARGET_SHA:VERSION" 2>/dev/null | read_version_field - VERSION || true)"
     TARGET_VERSION="${TARGET_VERSION:-unknown}"
     # The notice must be copy-paste correct: managed-helper.py is not executable,
     # so it is run through python3, and paths are quoted.
@@ -593,7 +596,7 @@ UPDATE_STARTED=true
 if [ "$DRY_RUN" = true ]; then
     # SRC_VERSION still comes from the pre-fast-forward tree, so read the target
     # commit's VERSION to report what a real run would actually install.
-    TARGET_VERSION="$(git show "$TARGET_SHA:VERSION" 2>/dev/null | sed -n 's/^[[:space:]]*VERSION=//p' | head -1 | tr -d '"'"'"' \t\r')"
+    TARGET_VERSION="$(git show "$TARGET_SHA:VERSION" 2>/dev/null | read_version_field - VERSION)"
     log "DRY RUN: would fast-forward to ${TARGET_SHA:0:7}, build, test, and install v${TARGET_VERSION:-$SRC_VERSION} over v$INST_VERSION"
     exit 0
 fi
