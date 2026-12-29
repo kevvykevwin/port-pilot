@@ -494,6 +494,33 @@ expect_fail "bz2" "sentinel"
 make_manifest --artifact "$ART/n.md.xz"; make_review
 expect_fail "xz" "sentinel"
 
+start "archives the audit cannot open fail closed (compressed secrets used to pass as opaque bytes)"
+new_case
+python3 -I - "$ART/secret.lzma" "$ART/secret.7z" "$ART/secret.zst" "$ART/secret.Z" "$SENT" <<'PY'
+import lzma, sys
+payload = (sys.argv[5] + "\n").encode()
+alone = lzma.compress(payload, format=lzma.FORMAT_ALONE)
+open(sys.argv[1], "wb").write(alone)
+open(sys.argv[2], "wb").write(b"7z\xbc\xaf'\x1c" + alone)
+open(sys.argv[3], "wb").write(b"\x28\xb5\x2f\xfd" + alone)
+open(sys.argv[4], "wb").write(b"\x1f\x9d" + alone)
+for path in sys.argv[1:5]:
+    data = open(path, "rb").read()
+    assert sys.argv[5].encode() not in data, path
+PY
+prepare --artifact "$ART/secret.lzma"
+expect_fail "lzma" "archive_unsupported"
+make_manifest --artifact "$ART/secret.7z"; make_review
+expect_fail "7z" "archive_unsupported"
+make_manifest --artifact "$ART/secret.zst"; make_review
+expect_fail "zstd" "archive_unsupported"
+make_manifest --artifact "$ART/secret.Z"; make_review
+expect_fail "compress" "archive_unsupported"
+new_case; printf 'plain notes\n' > "$ART/notes.txt"; prepare --artifact "$ART/notes.txt"
+run_audit
+assert_eq "control: plain text is not archive_unsupported" "$RC" 0
+assert_not_contains "control: plain text is not archive_unsupported" "$OUT" "archive_unsupported"
+
 start "archive nested deeper than the depth limit reports archive_depth (not silently skipped)"
 new_case; printf '%s\n' "$SENT" > "$CASE/inner.txt"
 python3 -I - "$CASE/inner.txt" "$ART/deep.zip" <<'PY'
