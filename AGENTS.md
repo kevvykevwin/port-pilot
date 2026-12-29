@@ -12,6 +12,9 @@ swift run PortPilot      # launch menu bar app (GUI)
 ./scripts/build-app.sh   # build .app bundle with ad-hoc signing
 
 ./Tests/shell/test-auto-update.sh   # tests for the unattended installer (sandboxed, no Swift build)
+./Tests/shell/test-cli-arguments.sh  # CLI argument edge cases (needs `swift build` first; runs .build/debug/PortPilotCLI)
+sh Tests/shell/test-publication-audit.sh  # publication audit (zip walker, secrets, receipts)
+sh Tests/shell/test-publication-final-candidate.sh  # final-candidate publication gate
 ./scripts/auto-update.sh --dry-run  # what the updater would do right now
 ./scripts/release.sh --dry-run      # validate a release without tagging
 ```
@@ -37,6 +40,8 @@ Tests/
 
 - **Two targets**: `PortPilotCore` (library, all logic) + `PortPilot` (app, SwiftUI views). All core types are `public`.
 - **Scanner protocol**: `PortScanning` — `ResilientPortScanner` uses `LsofScanner` as primary and `PortScanner` (libproc) as fallback. Explicit scan failures retain the last healthy UI state. Mock via protocol for tests.
+- **Serve route findings**: `PortStore` reads `tailscale serve status --json` (≤1/30 s, only when a `serveReader` is injected — the app passes `TailscaleServeReader`, tests don't), matches loopback targets against the scan, connect-probes only unmatched ones (127.0.0.1/::1 only), and confirms a dead backend after ≥2 dead evaluations spanning ≥60 s. Port Pilot suggests the `serve … off` command; it never changes Tailscale config.
+- **No kill for relaunched processes**: `ProcessClassifier.terminationBlockReason` returns why a row offers no kill (Tailscale IPNExtension, macOS ControlCenter); matched by full executable path, never by name.
 - **Unsafe code isolation**: All `proc_*` C interop lives in `LibProc.swift`. Uses Array buffers, not manual allocate/deallocate.
 - **Concurrency**: `LsofScanner` uses `withCheckedThrowingContinuation` (not blocking `waitUntilExit`). `PortStore` polling uses `[weak self]` inside loop body with cancellation break.
 - **Refresh publication**: `PortStore` generations ensure only the newest overlapping scan can publish entries, snapshots, errors, and callbacks.
