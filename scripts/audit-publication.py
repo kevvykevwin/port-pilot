@@ -354,6 +354,10 @@ class Scanner:
                 # A tar header or compressed stream does not stop unzip from finding a zip at the tail.
                 if kind != "zip" and zip_at_tail(data):
                     self.scan_archive(data, "zip", loc, depth, name)
+        elif unsupported_archive_kind(data):
+            # bsdtar / aa / 7z can extract these; treating them as opaque bytes
+            # lets a compressed secret pass. Fail closed until a parser exists.
+            self.f.add("archive_unsupported", loc)
 
     def scan_utf16(self, data, name, loc):
         """Scan UTF-16 decodings: BOM present, or a .strings file."""
@@ -825,6 +829,31 @@ def archive_kind(data):
         return "tar"
     if zip_at_tail(data):
         return "zip"
+    return None
+
+
+def unsupported_archive_kind(data):
+    """Archive formats macOS extractors open that this audit cannot parse.
+    Returning a kind makes scan_blob fail closed instead of scanning ciphertext."""
+    if data.startswith(b"7z\xbc\xaf'\x1c"):
+        return "7z"
+    if data.startswith(b"\x28\xb5\x2f\xfd"):
+        return "zstd"
+    if data.startswith(b"xar!"):
+        return "xar"
+    if data.startswith(b"\x04\x22\x4d\x18"):
+        return "lz4"
+    if data.startswith(b"\x1f\x9d"):
+        return "Z"
+    if data.startswith(b"AA01"):
+        return "aar"
+    if data.startswith((b"070701", b"070702", b"070707")):
+        return "cpio"
+    # lzma-alone: 1 property byte (commonly 0x5d), 4-byte dict size, 8-byte usize.
+    if len(data) >= 13 and data[0] == 0x5D:
+        dict_size = int.from_bytes(data[1:5], "little")
+        if 4096 <= dict_size <= 1 << 30:
+            return "lzma"
     return None
 
 
