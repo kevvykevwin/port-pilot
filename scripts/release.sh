@@ -33,11 +33,10 @@ die() { echo "error: $*" >&2; exit 1; }
 [ -f VERSION ] || die "VERSION file missing"
 # Parsed, not sourced — the file is read by three scripts and a stray `exit` or
 # `set -x` in it would break all of them.
-read_version_field() {
-    sed -n "s/^[[:space:]]*$1=//p" VERSION | head -1 | tr -d '"'"'"' \t\r'
-}
-VERSION="$(read_version_field VERSION)"
-BUILD="$(read_version_field BUILD)"
+# shellcheck source=read-version.sh
+. "$PROJECT_DIR/scripts/read-version.sh"
+VERSION="$(read_version_field VERSION VERSION)"
+BUILD="$(read_version_field VERSION BUILD)"
 [ -n "$VERSION" ] || die "could not parse VERSION= from the VERSION file"
 [ -n "$BUILD" ] || die "could not parse BUILD= from the VERSION file"
 TAG="v$VERSION"

@@ -8,11 +8,10 @@ APP_DIR="$PROJECT_DIR/build/PortPilot.app"
 # than sourced, so the file stays inert data for all three scripts that read it.
 VERSION_FILE="$PROJECT_DIR/VERSION"
 [ -f "$VERSION_FILE" ] || { echo "error: $VERSION_FILE missing" >&2; exit 1; }
-read_version_field() {
-    sed -n "s/^[[:space:]]*$1=//p" "$VERSION_FILE" | head -1 | tr -d '"'"'"' \t\r'
-}
-VERSION="$(read_version_field VERSION)"
-BUILD="$(read_version_field BUILD)"
+# shellcheck source=read-version.sh
+. "$(cd "$(dirname "$0")" && pwd)/read-version.sh"
+VERSION="$(read_version_field "$VERSION_FILE" VERSION)"
+BUILD="$(read_version_field "$VERSION_FILE" BUILD)"
 [ -n "$VERSION" ] || { echo "error: could not parse VERSION= from $VERSION_FILE" >&2; exit 1; }
 [ -n "$BUILD" ] || { echo "error: could not parse BUILD= from $VERSION_FILE" >&2; exit 1; }
 
